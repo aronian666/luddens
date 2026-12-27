@@ -17,6 +17,13 @@ export function alternateIsotopeMass(atom: PeriodicAtom) {
 	return candidates.toSorted((a, b) => Math.abs(a.mass - atom.mass) - Math.abs(b.mass - atom.mass))[0]?.mass;
 }
 
+export function nearbyIsotopeMasses(atom: PeriodicAtom, count: number) {
+	return observedIsotopes[atom.protons - 1]
+		.toSorted((a, b) => Math.abs(a.mass - atom.mass) - Math.abs(b.mass - atom.mass))
+		.slice(0, count)
+		.map(isotope => isotope.mass);
+}
+
 export function isotopeStatus(atom: PeriodicAtom) {
 	const isotopes = observedIsotopes[atom.protons - 1];
 	const isotope = isotopes.find(entry => entry.mass === atom.mass);

@@ -21,3 +21,7 @@ description: Design, implement, or review Human Body Viewer workshops using Type
 - Serialize progress and other saved state through explicit typed snapshots. Reconstruct class instances from those snapshots and inject browser persistence at the application boundary.
 
 A component can render `session.atom.charge` and call `session.addProton()` on a click. The session validates the move through the atom model, records a successful edit, and checks the mission. The component renders the result.
+
+## Molecular scenes
+
+For 3D molecular animation and synchronized audio, use [Molecular animation](../molecular-animation/SKILL.md). Expose the process phase and events from the domain model so the camera, renderer and sound follow the same state.

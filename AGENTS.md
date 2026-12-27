@@ -15,11 +15,13 @@
 - Deployment currently uses `adapter-auto`; select a target-specific adapter if the deployment environment is unsupported.
 
 ## Product context
-- Atom uses `/atom/laboratorio` for the periodic-table explorer and `/atom/pruebas` for its timed campaign. The root route opens the laboratory.
+- The root route opens the shared campaign path. Atom uses `/atom/laboratorio` for the periodic-table explorer and `/atom/pruebas/[nivel]` for timed trials.
 - Before implementing workshops, read `docs/human-body-viewer-design.md` and the Atom-specific `docs/human-body-viewer-atom.md`; the README is generic scaffold documentation.
-- The design requires separate rules per scale: higher-level workshops consume a piece's interface, not its internals. The initial playable scope is the Atom campaign followed by the opening Molecule water mission.
+- The design requires separate rules per scale: higher-level workshops consume a piece's interface, not its internals. The playable campaign includes the Atom and Molecule trials on the shared path.
 - The laboratory and campaign share the Atom model and renderer. Their specimen selections are independent. The Atom layout preserves an active round when navigating between the two routes. Cross-workshop inspection must restore the originating board and selection on return.
 
 ## Workshop architecture
+- Before designing, implementing, or reviewing a laboratory UI, read [Simulator workspace](.agents/skills/simulator-workspace/SKILL.md). Reserve the shared Figma-style editor layout for laboratory views. Give campaign trials and missions a dedicated screen centered on the active challenge.
+- Before designing, implementing, or reviewing a trial or mission UI, read [Campaign trials](.agents/skills/campaign-trials/SKILL.md). Use timed shifts with a continuous queue of randomized orders and animated feedback for every trial.
 - Use TypeScript classes for workshop rules, reactive state, and gameplay actions. Svelte components render that state and forward user input.
 - Read [Workshop classes](.agents/skills/workshop-classes/SKILL.md) before implementing or reviewing workshop logic.

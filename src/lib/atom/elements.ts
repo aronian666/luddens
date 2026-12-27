@@ -31,6 +31,7 @@ export const elementCategoryLabels = { metal: 'Metal', metalloid: 'Metaloide', n
 
 export const orbitalLetters = 'spdf';
 export type Orbital = Readonly<{ key: string; n: number; l: number; axis: number; label: string; electrons: number }>;
+export type ElectronShell = Readonly<{ n: number; electrons: number }>;
 export type LabSubshell = Readonly<{ name: string; n: number; l: number; electrons: number; orbitals: readonly Orbital[] }>;
 const orbitalLabels = [
 	['Esférico'],
@@ -47,6 +48,7 @@ export class PeriodicAtom {
 	readonly mass: number;
 	readonly configuration: string;
 	readonly subshells: readonly LabSubshell[];
+	readonly electronShells: readonly ElectronShell[];
 
 	constructor(readonly protons: number, private readonly expanded: string, readonly charge = 0, massNumber?: number) {
 		const [symbol, name, mass] = periodicData[protons - 1];
@@ -80,6 +82,9 @@ export class PeriodicAtom {
 			}));
 			return { name, n, l, electrons, orbitals };
 		});
+		const shellCounts = Array<number>(7).fill(0);
+		for (const { n, electrons } of this.subshells) shellCounts[n - 1] += electrons;
+		this.electronShells = shellCounts.flatMap((electrons, index) => electrons ? [{ n: index + 1, electrons }] : []);
 		this.configuration = this.subshells.filter(group => group.electrons > 0)
 			.map(group => group.name + [...String(group.electrons)].map(digit => superscripts[Number(digit)]).join('')).join(' ');
 	}
@@ -88,14 +93,6 @@ export class PeriodicAtom {
 
 	get occupiedOrbitals() {
 		return this.subshells.flatMap(group => group.orbitals.filter(orbital => orbital.electrons > 0));
-	}
-
-	get outerConfiguration() {
-		const occupied = this.subshells.filter(group => group.electrons > 0);
-		const outerLevel = occupied.at(-1)?.n;
-		return occupied.filter(group => group.n === outerLevel).map(group =>
-			group.name + [...String(group.electrons)].map(digit => superscripts[Number(digit)]).join('')
-		).join(' ');
 	}
 
 	get neutrons() { return this.mass - this.protons; }
@@ -170,3 +167,11 @@ export const periodicRows = [
 	{ label: 'Ln', numbers: [0, 0, ...innerRows[0], 0] },
 	{ label: 'An', numbers: [0, 0, ...innerRows[1], 0] }
 ].map(row => ({ label: row.label, atoms: row.numbers.map(number => periodicCatalog[number - 1]) }));
+
+export function periodicPositionLabel(row: (typeof periodicRows)[number], column: number) {
+	if (row.label === 'Ln' || row.label === 'An') {
+		const series = row.label === 'Ln' ? 'Lantánidos' : 'Actínidos';
+		return series + ', posición ' + (column - row.atoms.findIndex(Boolean) + 1);
+	}
+	return 'Período ' + row.label + ', grupo ' + periodicGroups[column];
+}

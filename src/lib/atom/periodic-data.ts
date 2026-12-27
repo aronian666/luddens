@@ -126,3 +126,10 @@ export const periodicData = [
 	['Ts', 'Teneso', 294, '[Rn] 5f14 6d10 7s2 7p5', null, []],
 	['Og', 'Oganesón', 294, '[Rn] 5f14 6d10 7s2 7p6', null, []],
 ] as const;
+
+export const elementIdentities: readonly Readonly<{ atomicNumber: number; symbol: string; name: string }>[] =
+	periodicData.map(([symbol, name], index) => ({
+		atomicNumber: index + 1,
+		symbol,
+		name
+	}));

@@ -1,4 +1,8 @@
-# sv
+# Luddens
+
+[Arquitectura educativa y técnica](docs/arquitectura-educativa.md): cursos, grafo de aprendizaje, clases guiadas, prácticas y plan de migración.
+
+## Svelte
 
 Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
 

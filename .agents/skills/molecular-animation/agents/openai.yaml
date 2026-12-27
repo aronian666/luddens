@@ -1,0 +1,4 @@
+interface:
+  display_name: "Animación molecular 3D"
+  short_description: "Escenas moleculares 3D con sonido sincronizado"
+  default_prompt: "Usa $molecular-animation para crear una escena de transporte celular en 3D con sonido sincronizado."

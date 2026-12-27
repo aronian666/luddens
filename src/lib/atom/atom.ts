@@ -12,6 +12,18 @@ export const subshells = [...subshellNames]
 		orbitals: Array.from({ length: 2 * orbitalLetters.indexOf(name[1]) + 1 }, () => slotCount++)
 	}));
 
+// Rows from docs/iguano.md, with 5f as used by the element catalog.
+const iguanoRows = [
+	'1s',
+	'2s',
+	'2p 3s',
+	'3p 4s',
+	'3d 4p 5s',
+	'4d 5p 6s',
+	'4f 5d 6p 7s',
+	'5f 6d 7p'
+].map(row => row.split(' ').map(name => subshells.find(group => group.name === name)!));
+
 export type Particle = 'protons' | 'neutrons' | 'electrons';
 
 export const particleMaximum = { protons: periodicCatalog.length, neutrons: maxObservedNeutrons, electrons: slotCount * 2 } as const;
@@ -73,9 +85,20 @@ export class Atom {
 	get configuration() {
 		const digits = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 		return subshells.map(({ name, orbitals }) => {
-			const count = orbitals.reduce<number>((total, slot) => total + this.#orbitals[slot], 0);
+			const count = this.#subshellElectrons(orbitals);
 			return count ? name + [...String(count)].map(digit => digits[Number(digit)]).join('') : '';
 		}).filter(Boolean).join(' ') || 'Sin electrones';
+	}
+
+	get iguanoConfiguration() {
+		return iguanoRows.map(row => row.map(({ name, orbitals }) => ({
+			name,
+			electrons: this.#subshellElectrons(orbitals)
+		})).filter(term => term.electrons > 0)).filter(row => row.length > 0);
+	}
+
+	#subshellElectrons(orbitals: readonly number[]) {
+		return orbitals.reduce((total, slot) => total + this.#orbitals[slot], 0);
 	}
 
 	withParticleCount(particle: Particle, count: number): Atom | string {

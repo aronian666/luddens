@@ -1,4 +1,4 @@
-import { BufferGeometry, Line, LineBasicMaterial, type Quaternion, Vector3 } from 'three';
+import { type Quaternion, Vector3 } from 'three';
 
 type Axis = 'x' | 'y' | 'z';
 type AxisView = Axis | `-${Axis}`;
@@ -25,18 +25,6 @@ export function axisDirection(view: AxisView) {
 	const axis = view.charAt(view.length - 1);
 	const sign = view.startsWith('-') ? -1 : 1;
 	return directions.find(direction => direction.axis === axis)!.vector.clone().multiplyScalar(sign);
-}
-
-export function createSceneAxes(length = 3.15) {
-	return directions.map(({ vector, color }) => {
-		const end = vector.clone().multiplyScalar(length);
-		const line = new Line(
-			new BufferGeometry().setFromPoints([end.clone().negate(), end]),
-			new LineBasicMaterial({ color, transparent: true, opacity: 0.4, depthWrite: false })
-		);
-		line.renderOrder = 8;
-		return line;
-	});
 }
 
 export function projectAxisHandles(rotation: Quaternion): AxisHandle[] {

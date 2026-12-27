@@ -1,7 +1,5 @@
 import type { Orbital, PeriodicAtom } from './elements.js';
 
-export const cloudParticleRange = { min: 500, max: 40000, step: 500, initial: 4000 } as const;
-const goldenRatioConjugate = (Math.sqrt(5) - 1) / 2;
 const radialSamples = 1500;
 const displayUnit = 0.22;
 const orbitalExtentQuantile = 0.97;
@@ -48,11 +46,6 @@ export function lobeRadius(amplitude: number, peak: number) {
 	return (Math.abs(amplitude) / peak) ** 0.8;
 }
 
-function insideContour(radius: number, angular: number, extent: number, peak: number) {
-	// Leave room for the rendered point or marker at the edge of the surface.
-	return radius <= 0.94 * extent * lobeRadius(angular, peak);
-}
-
 export function effectiveCharge(atom: PeriodicAtom, orbital: Orbital) {
 	const { n, l, electrons } = orbital;
 	let screening = 0;
@@ -86,6 +79,11 @@ class RadialDistribution {
 		return rho ** this.l * laguerre(this.n - this.l - 1, 2 * this.l + 1, rho) * Math.exp(-rho / 2);
 	}
 
+	probabilityDensity(distance: number) {
+		return this.amplitude(distance / displayUnit) ** 2
+			/ (this.#cdf[radialSamples] * this.#step * displayUnit ** 3);
+	}
+
 	quantile(fraction: number) {
 		const target = fraction * this.#cdf[radialSamples];
 		let low = 0;
@@ -99,19 +97,40 @@ class RadialDistribution {
 	}
 }
 
-export class OrbitalCloudSampler {
-	#seed: number;
+export class OrbitalRadialModel {
 	readonly #radial = new Map<string, RadialDistribution>();
-
-	constructor(seed = 57) { this.#seed = seed; }
-
-	#random() {
-		this.#seed = (Math.imul(this.#seed, 1664525) + 1013904223) >>> 0;
-		return this.#seed / 4294967296;
-	}
 
 	extent(orbital: Orbital) {
 		return this.#distribution(orbital).quantile(orbitalExtentQuantile) * displayUnit;
+	}
+
+	atomExtent(atom: PeriodicAtom) {
+		return atom.occupiedOrbitals.reduce((radius, orbital) =>
+			Math.max(radius, this.extent(orbital) / effectiveCharge(atom, orbital)), 0);
+	}
+
+	positions(orbital: Orbital, seed: number) {
+		const radial = this.#distribution(orbital);
+		const random = () => {
+			seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+			return seed / 4294967296;
+		};
+
+		return Array.from({ length: orbital.electrons }, () => {
+			while (true) {
+				const z = random() * 2 - 1;
+				const angle = random() * Math.PI * 2;
+				const planar = Math.sqrt(1 - z * z);
+				const x = planar * Math.cos(angle), y = planar * Math.sin(angle);
+				if (random() >= angularAmplitude(orbital, x, y, z) ** 2) continue;
+				const radius = radial.quantile(random() * orbitalExtentQuantile) * displayUnit;
+				return { x: x * radius, y: y * radius, z: z * radius };
+			}
+		});
+	}
+
+	probabilityDensity(orbital: Orbital, distance: number) {
+		return this.#distribution(orbital).probabilityDensity(distance);
 	}
 
 	#distribution({ n, l }: Orbital) {
@@ -122,56 +141,5 @@ export class OrbitalCloudSampler {
 			this.#radial.set(key, radial);
 		}
 		return radial;
-	}
-
-	#samplePoint(orbital: Orbital, radial: RadialDistribution, radialFraction = this.#random()) {
-		while (true) {
-			const z = 2 * this.#random() - 1;
-			const angle = this.#random() * Math.PI * 2;
-			const planar = Math.sqrt(1 - z * z);
-			const x = planar * Math.cos(angle);
-			const y = planar * Math.sin(angle);
-			const angular = angularAmplitude(orbital, x, y, z);
-			if (this.#random() > angular * angular) continue;
-			const radius = radial.quantile(radialFraction);
-			return { x, y, z, angular, radius };
-		}
-	}
-
-	framePositions(orbital: Orbital, frame: number, protons: number, peak: number) {
-		const orbitalSeed = (protons * 1000) + orbital.n * 100 + orbital.l * 10 + orbital.axis;
-		const sampler = new OrbitalCloudSampler(orbitalSeed ^ Math.imul(frame + 1, 0x9e3779b9));
-		const radial = this.#distribution(orbital);
-		const extent = radial.quantile(orbitalExtentQuantile);
-		// Reject samples outside the same contour used for the cloud.
-		return Array.from({ length: orbital.electrons }, () => {
-			let point = sampler.#samplePoint(orbital, radial);
-			while (!insideContour(point.radius, point.angular, extent, peak)) {
-				point = sampler.#samplePoint(orbital, radial);
-			}
-			const { x, y, z, radius } = point;
-			return { x, y, z, radius: radius * displayUnit };
-		});
-	}
-
-	sample(orbital: Orbital, capacity: number, peak: number) {
-		const radial = this.#distribution(orbital);
-		const extent = radial.quantile(orbitalExtentQuantile);
-		const positions = new Float32Array(capacity * 3);
-		// A stable seed keeps existing positions when a larger buffer is needed.
-		const sampler = new OrbitalCloudSampler(1 + orbital.n * 100 + orbital.l * 10 + orbital.axis);
-		const offset = sampler.#random();
-		for (let attempt = 0, point = 0; point < capacity; attempt++) {
-			// Spread each prefix across the radial distribution so changing the draw count keeps the same profile.
-			const fraction = (offset + attempt * goldenRatioConjugate) % 1;
-			const { x, y, z, radius, angular } = sampler.#samplePoint(orbital, radial, fraction);
-			if (!insideContour(radius, angular, extent, peak)) continue;
-			const index = point++ * 3;
-			const distance = radius * displayUnit;
-			positions[index] = x * distance;
-			positions[index + 1] = y * distance;
-			positions[index + 2] = z * distance;
-		}
-		return positions;
 	}
 }

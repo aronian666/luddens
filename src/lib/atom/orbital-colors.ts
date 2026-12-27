@@ -1,6 +1,10 @@
-const familyHues = [155, 218, 36, 296] as const;
+export const orbitalFamilies = [
+	{ symbol: 's', color: '#ffb85c' },
+	{ symbol: 'p', color: '#5ab2ff' },
+	{ symbol: 'd', color: '#52e5ab' },
+	{ symbol: 'f', color: '#c995ff' }
+] as const;
 
-/** Vary the hue by orbital orientation and principal level within each family. */
-export function orbitalHue(family: number, axis: number, level: number) {
-	return familyHues[family] + 13 * (axis - family) + 3 * (level - 4);
-}
+export const electronShellColors = [
+	'#ffb85c', '#5ab2ff', '#52e5ab', '#c995ff', '#ff839d', '#f0d66d', '#82e6e9'
+] as const;
